@@ -1,0 +1,23 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - run: gradle :app:assembleRelease --no-daemon
+      - run: ls -l app/build/outputs/apk/release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TechFixDisplayTest-apk
+          path: app/build/outputs/apk/release/*.apk
+      - name: Publicar Release (só quando houver tag vX.Y)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" app/build/outputs/apk/release/*.apk --title "Tech Fix Display Test ${GITHUB_REF_NAME#v}" --generate-notes
